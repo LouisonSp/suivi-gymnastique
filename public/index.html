@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3d3e" />
+    <title>Suivi gymnastique EPS</title>
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">🤸</span>
+        <div>
+          <h1>Suivi gymnastique</h1>
+          <p class="subtitle">5 familles · 4 niveaux · synchronisation temps réel</p>
+        </div>
+      </div>
+      <div class="status">
+        <span id="sync-dot" class="dot offline" title="Connexion"></span>
+        <span id="sync-label">Connexion…</span>
+        <span id="saved-at" class="saved-at"></span>
+      </div>
+    </header>
+
+    <section class="toolbar">
+      <div class="filters">
+        <label>
+          Classe
+          <select id="class-filter"></select>
+        </label>
+        <label class="search-label">
+          Recherche
+          <input id="search" type="search" placeholder="Nom ou prénom" />
+        </label>
+      </div>
+      <div class="actions">
+        <button id="btn-add-student" class="primary">+ Élève</button>
+        <button id="btn-add-class">+ Classe</button>
+        <button id="btn-save">Enregistrer</button>
+        <button id="btn-export-csv">Exporter CSV</button>
+        <button id="btn-export-json">Exporter JSON</button>
+        <label class="import-btn">
+          Importer JSON
+          <input id="import-file" type="file" accept="application/json,.json" hidden />
+        </label>
+      </div>
+    </section>
+
+    <main>
+      <p id="empty" class="empty hidden">Aucun élève. Ajoutez une classe puis des élèves pour commencer le suivi.</p>
+      <div id="board" class="board"></div>
+    </main>
+
+    <dialog id="student-dialog">
+      <form id="student-form" method="dialog">
+        <h2 id="student-dialog-title">Nouvel élève</h2>
+        <label>
+          Classe
+          <select id="student-class" required></select>
+        </label>
+        <label>
+          Nom
+          <input id="student-last" type="text" autocomplete="family-name" />
+        </label>
+        <label>
+          Prénom
+          <input id="student-first" type="text" autocomplete="given-name" />
+        </label>
+        <div class="dialog-actions">
+          <button type="button" id="student-cancel" value="cancel">Annuler</button>
+          <button type="submit" class="primary" value="ok">Valider</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="class-dialog">
+      <form id="class-form" method="dialog">
+        <h2>Nouvelle classe</h2>
+        <label>
+          Nom de la classe
+          <input id="class-name" type="text" required placeholder="Ex. 6e A" />
+        </label>
+        <div class="dialog-actions">
+          <button type="button" id="class-cancel">Annuler</button>
+          <button type="submit" class="primary">Créer</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "Suivi gymnastique EPS",
+  "short_name": "Gym EPS",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3efe6",
+  "theme_color": "#0f3d3e",
+  "lang": "fr"
+}

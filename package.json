@@ -1,0 +1,19 @@
+{
+  "name": "suivi-gymnastique",
+  "version": "1.0.0",
+  "description": "Suivi de progression gymnastique EPS — 5 familles, 4 niveaux, sync temps réel",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": ["eps", "gymnastique", "suivi", "education"],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
