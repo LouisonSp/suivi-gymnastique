@@ -350,7 +350,7 @@
           buttons +
           '</div><div class="faults"><button type="button" class="fault' +
           (item.minor ? " minor-on" : "") +
-          '" title="1 faute : jaune · 2 fautes : non validé" data-kind="eval-minor" data-student="' +
+          '" title="N3 ou N4 : 1 faute jaune, 2 fautes non validé. N1 ou N2 : 1 faute non validé." data-kind="eval-minor" data-student="' +
           student.id +
           '" data-family="' +
           family.id +
@@ -403,7 +403,7 @@
 
     return (
       rows +
-      '<div class="legend">N4 très satisfaisante · N3 satisfaisante · N2 fragile · N1 insuffisante. 1 faute : jaune. 2 fautes, ou une faute majeure : non validé. Élément au sol non évalué. 5 séquences, dont 4 au niveau visé. Les points affichés sont ceux de la partie gymnaste dans la note sur 20.</div>' +
+      '<div class="legend">N4 très satisfaisante · N3 satisfaisante · N2 fragile · N1 insuffisante. À partir du niveau 3, 1 faute passe au jaune et 2 fautes ne valident pas. Au niveau 1 ou 2, 1 faute ne valide pas. Une faute majeure ne valide pas. Les points suivent ces séquences.</div>' +
       palier +
       saved +
       '<div class="row" style="margin-top:10px"><button type="button" data-clear="' +
