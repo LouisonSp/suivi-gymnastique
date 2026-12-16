@@ -10,10 +10,17 @@
   "engines": {
     "node": ">=18"
   },
-  "keywords": ["eps", "gymnastique", "suivi", "education"],
+  "keywords": [
+    "eps",
+    "gymnastique",
+    "suivi",
+    "education"
+  ],
   "license": "MIT",
   "dependencies": {
     "express": "^4.21.2",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "socket.io": "^4.8.1"
   }
 }

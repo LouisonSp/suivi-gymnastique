@@ -238,7 +238,7 @@
       .join("");
   }
 
-  function modeChrome(title, text) {
+  function modeChrome(title, text, extra) {
     return (
       '<section class="panel toolbar"><div class="row"><button type="button" data-view="home" class="ghost">← Accueil</button><h2 style="margin:0">' +
       escapeHtml(title) +
@@ -248,7 +248,9 @@
       classPicks() +
       '</div></div><div class="row"><input id="search" type="search" placeholder="Rechercher un prénom" value="' +
       escapeHtml(ui.search) +
-      '" /><button type="button" id="btn-add-student" class="primary">+ Élève</button></div></section>'
+      '" /><button type="button" id="btn-add-student" class="primary">+ Élève</button>' +
+      (extra || "") +
+      "</div></section>"
     );
   }
 
@@ -491,8 +493,9 @@
         "</p>";
     }
     var student = ui.openId ? findStudent(ui.openId) : null;
+    var extra = ui.view === "evaluation" ? '<button type="button" id="btn-export-pdf">Exporter PDF</button>' : "";
     return (
-      modeChrome(pair[0], pair[1]) +
+      modeChrome(pair[0], pair[1], extra) +
       (sync ? '<section class="panel" style="margin-top:10px"><div class="row">' + sync + "</div></section>" : "") +
       pupilGrid(studentsOfClass()) +
       (student ? detailPanel(student) : "")
@@ -517,6 +520,209 @@
       }
     }
     renderReportModal();
+  }
+
+  function classStudents() {
+    return state.students
+      .filter(function (student) {
+        return student.classId === ui.classId;
+      })
+      .sort(function (a, b) {
+        return (a.firstName + " " + a.lastName).localeCompare(b.firstName + " " + b.lastName, "fr");
+      });
+  }
+
+  function toneColors(tone) {
+    var map = {
+      mts: { fillColor: [20, 108, 67], textColor: [255, 255, 255] },
+      ms: { fillColor: [47, 158, 107], textColor: [255, 255, 255] },
+      mf: { fillColor: [242, 193, 78], textColor: [61, 46, 4] },
+      mi: { fillColor: [196, 69, 54], textColor: [255, 255, 255] },
+      light: { fillColor: [200, 240, 212], textColor: [20, 92, 50] },
+      empty: { fillColor: [236, 231, 220], textColor: [90, 98, 98] },
+    };
+    return map[tone] || map.empty;
+  }
+
+  function palierTone(palier) {
+    return { MI: "mi", MF: "mf", MS: "ms", MTS: "mts" }[palier] || "empty";
+  }
+
+  function evaluationResult(student) {
+    var report = student.evaluation && student.evaluation.report;
+    if (report && report.palier) {
+      return {
+        label: report.label,
+        palier: report.palier,
+        points: report.points,
+        why: report.why,
+        details: report.details || [],
+        draft: false,
+      };
+    }
+    var view = student.evaluationView;
+    if (view && view.palier) {
+      return {
+        label: view.label,
+        palier: view.palier,
+        points: view.points,
+        why: view.why,
+        details: view.details || [],
+        draft: true,
+      };
+    }
+    return null;
+  }
+
+  function coloredCell(text, tone) {
+    var colors = toneColors(tone);
+    return { content: text, styles: { fillColor: colors.fillColor, textColor: colors.textColor, fontStyle: "bold" } };
+  }
+
+  function fileSlug(value) {
+    return (
+      String(value || "classe")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .toLowerCase() || "classe"
+    );
+  }
+
+  function exportEvaluationPdf(list, single) {
+    if (!window.jspdf || typeof window.jspdf.jsPDF !== "function") {
+      showToast("Export PDF indisponible.");
+      return;
+    }
+    if (!list.length) {
+      showToast("Aucun élève dans cette classe.");
+      return;
+    }
+    try {
+    var JsPDF = window.jspdf.jsPDF;
+    var doc = new JsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    function drawTable(options) {
+      if (typeof doc.autoTable === "function") doc.autoTable(options);
+      else if (typeof window.autoTable === "function") window.autoTable(doc, options);
+      else throw new Error("Tableau PDF indisponible");
+    }
+    var cls = classById(ui.classId);
+    var classLabel = (cls && cls.name) || "Classe";
+    var stamp = new Date().toLocaleDateString("fr-FR");
+    var familyList = families();
+
+    doc.setFontSize(16);
+    doc.setTextColor(15, 61, 62);
+    doc.text("Évaluation gymnastique", 12, 14);
+    doc.setFontSize(11);
+    doc.setTextColor(40, 40, 40);
+    doc.text(classLabel + " · " + stamp + " · partie gymnaste, points sur 20", 12, 21);
+
+    var legend = [
+      ["Très satisfaisante", "mts"],
+      ["Satisfaisante", "ms"],
+      ["Fragile", "mf"],
+      ["Insuffisante", "mi"],
+    ];
+    var legendX = 12;
+    legend.forEach(function (item) {
+      var colors = toneColors(item[1]);
+      doc.setFillColor(colors.fillColor[0], colors.fillColor[1], colors.fillColor[2]);
+      doc.roundedRect(legendX, 25, 4, 4, 0.6, 0.6, "F");
+      doc.setFontSize(8);
+      doc.setTextColor(40, 40, 40);
+      doc.text(item[0], legendX + 6, 28.2);
+      legendX += doc.getTextWidth(item[0]) + 12;
+    });
+
+    var head = ["Élève", "Statut", "Palier", "Points"].concat(
+      familyList.map(function (family) {
+        return family.label;
+      })
+    );
+    var body = list.map(function (student) {
+      var result = evaluationResult(student);
+      var byId = {};
+      if (result) {
+        (result.details || []).forEach(function (item) {
+          byId[item.familyId] = item;
+        });
+      }
+      var row = [
+        studentName(student),
+        result ? (result.draft ? "En cours" : "Enregistré") : "Non évalué",
+        result ? coloredCell(result.label, palierTone(result.palier)) : coloredCell("—", "empty"),
+        result ? String(result.points) : "—",
+      ];
+      familyList.forEach(function (family) {
+        var item = byId[family.id];
+        if (!item || !item.level) row.push(coloredCell("—", "empty"));
+        else row.push(coloredCell(item.competency || "—", item.tone || "empty"));
+      });
+      return row;
+    });
+
+    drawTable({
+      startY: 33,
+      margin: { left: 12, right: 12 },
+      head: [head],
+      body: body,
+      theme: "grid",
+      styles: { fontSize: 8, cellPadding: 1.5, valign: "middle", textColor: [27, 36, 36] },
+      headStyles: { fillColor: [15, 61, 62], textColor: 255, fontStyle: "bold" },
+    });
+
+    list.forEach(function (student) {
+      var result = evaluationResult(student);
+      if (!result) return;
+      var y = (doc.lastAutoTable && doc.lastAutoTable.finalY ? doc.lastAutoTable.finalY : 33) + 8;
+      if (y > 175) {
+        doc.addPage();
+        y = 16;
+      }
+      doc.setFontSize(12);
+      doc.setTextColor(15, 61, 62);
+      doc.text(
+        studentName(student) +
+          " · " +
+          result.points +
+          " points sur 20" +
+          (result.draft ? " · observation en cours" : ""),
+        12,
+        y
+      );
+      doc.setFontSize(9);
+      doc.setTextColor(70, 70, 70);
+      var why = doc.splitTextToSize(result.why || result.label, 270);
+      doc.text(why, 12, y + 5);
+      drawTable({
+        startY: y + 6 + why.length * 4,
+        margin: { left: 12, right: 12 },
+        head: [["Famille", "Annoncé", "Fautes", "Retenu", "Compétence"]],
+        body: (result.details || []).map(function (item) {
+          return [
+            item.familyLabel || item.familyId,
+            item.level ? "N" + item.level : "—",
+            faultsText(item),
+            item.validated ? "N" + item.counted : item.level ? "NV" : "—",
+            coloredCell(item.level ? item.competency || "—" : "—", item.level ? item.tone : "empty"),
+          ];
+        }),
+        theme: "grid",
+        styles: { fontSize: 9, cellPadding: 1.6, valign: "middle", textColor: [27, 36, 36] },
+        headStyles: { fillColor: [15, 61, 62], textColor: 255, fontStyle: "bold" },
+      });
+    });
+
+    var name = single
+      ? "evaluation-" + fileSlug(studentName(list[0]))
+      : "evaluation-" + fileSlug(classLabel);
+    doc.save(name + "-" + new Date().toISOString().slice(0, 10) + ".pdf");
+    showToast("PDF exporté");
+    } catch (err) {
+      showToast(err.message || "Export PDF impossible");
+    }
   }
 
   function faultsText(item) {
@@ -761,6 +967,10 @@
       }
       return;
     }
+    if (event.target.id === "btn-export-pdf") {
+      exportEvaluationPdf(classStudents());
+      return;
+    }
     if (event.target.id === "btn-export-csv") {
       window.location.href = "/api/export.csv";
       return;
@@ -806,6 +1016,12 @@
   document.getElementById("class-cancel").addEventListener("click", function () {
     closeModal(els.classModal);
   });
+  document.getElementById("report-pdf").addEventListener("click", function () {
+    var student = ui.reportId ? findStudent(ui.reportId) : null;
+    if (!student) return;
+    exportEvaluationPdf([student], true);
+  });
+
   document.getElementById("report-close").addEventListener("click", function () {
     ui.reportId = "";
     els.reportModal.hidden = true;
